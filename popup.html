@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 480px;
+      max-height: 600px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: #e0e0e0;
+      background: #1a1a2e;
+      overflow-y: auto;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      background: #16213e;
+      padding: 12px 16px;
+      border-bottom: 1px solid #0f3460;
+      z-index: 10;
+    }
+
+    .header h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #e94560;
+      margin-bottom: 8px;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: #8892b0;
+    }
+
+    .stats-bar span { white-space: nowrap; }
+    .stats-bar .count { color: #64ffda; font-weight: 600; }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 6px 12px;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      background: #16213e;
+      color: #ccd6f6;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    button:hover { background: #0f3460; color: #64ffda; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.danger { border-color: #e94560; }
+    button.danger:hover { background: #e94560; color: #fff; }
+    button.primary { background: #0f3460; border-color: #64ffda; color: #64ffda; }
+
+    .search-box {
+      width: 100%;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      background: #1a1a2e;
+      color: #ccd6f6;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .search-box:focus { border-color: #64ffda; }
+    .search-box::placeholder { color: #5a6785; }
+
+    .history-list { padding: 8px; }
+
+    .entry {
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      background: #16213e;
+      border-radius: 6px;
+      border-left: 3px solid #0f3460;
+      transition: border-color 0.15s;
+    }
+
+    .entry:hover { border-left-color: #64ffda; }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+
+    .entry-title {
+      font-weight: 600;
+      color: #ccd6f6;
+      font-size: 13px;
+      max-width: 320px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .entry-visit-count {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #0f3460;
+      color: #64ffda;
+      flex-shrink: 0;
+    }
+
+    .entry-url {
+      font-size: 11px;
+      color: #5a6785;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .entry-domain {
+      color: #e94560;
+      font-weight: 500;
+    }
+
+    .entry-description {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #a8b2d1;
+      margin-bottom: 4px;
+    }
+
+    .entry-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 10px;
+      color: #5a6785;
+    }
+
+    .entry-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .entry-actions button {
+      padding: 2px 6px;
+      font-size: 10px;
+      border: none;
+      background: transparent;
+      color: #5a6785;
+    }
+
+    .entry-actions button:hover { color: #64ffda; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #5a6785;
+    }
+
+    .empty-state p { margin-top: 8px; font-size: 12px; }
+
+    .scan-options {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .scan-options select {
+      padding: 4px 8px;
+      border: 1px solid #0f3460;
+      border-radius: 3px;
+      background: #1a1a2e;
+      color: #ccd6f6;
+      font-size: 11px;
+    }
+
+    .status-bar {
+      position: sticky;
+      bottom: 0;
+      background: #16213e;
+      padding: 6px 16px;
+      border-top: 1px solid #0f3460;
+      font-size: 11px;
+      color: #5a6785;
+      text-align: center;
+    }
+
+    .status-bar.active { color: #64ffda; }
+    .status-bar.error { color: #e94560; }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-top: 10px;
+      border-bottom: 1px solid #0f3460;
+      padding-bottom: 8px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 6px 12px;
+      border: 1px solid #0f3460;
+      border-radius: 4px 4px 0 0;
+      background: #16213e;
+      color: #8892b0;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab:hover { background: #0f3460; }
+    .tab.active {
+      background: #0f3460;
+      color: #64ffda;
+      border-bottom-color: #64ffda;
+    }
+
+    .engagement-list { padding: 8px; }
+
+    .engagement-entry {
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      background: #16213e;
+      border-radius: 6px;
+      border-left: 3px solid #e94560;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .engagement-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #0f3460;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .engagement-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .engagement-action {
+      font-weight: 600;
+      color: #e94560;
+      font-size: 12px;
+    }
+
+    .engagement-platform {
+      color: #64ffda;
+      font-size: 11px;
+    }
+
+    .engagement-context {
+      font-size: 11px;
+      color: #8892b0;
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .engagement-time {
+      font-size: 10px;
+      color: #5a6785;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>History Tracker</h1>
+    <div class="stats-bar">
+      <span>Tracked: <span class="count" id="stat-total">0</span></span>
+      <span>Domains: <span class="count" id="stat-domains">0</span></span>
+      <span>Engagements: <span class="count" id="stat-engagements">0</span></span>
+    </div>
+
+    <div class="tabs">
+      <button id="tab-history" class="tab active">History</button>
+      <button id="tab-engagements" class="tab">Engagements</button>
+    </div>
+
+    <div class="controls">
+      <button id="btn-export" class="primary">Export JSON</button>
+      <button id="btn-scan">Scan Past History</button>
+      <button id="btn-clear" class="danger">Clear All</button>
+    </div>
+
+    <div class="scan-options" id="scan-options" style="display:none;">
+      <select id="scan-days">
+        <option value="1">Last 1 day</option>
+        <option value="3">Last 3 days</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="14">Last 14 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+      <select id="scan-max">
+        <option value="50">50 results</option>
+        <option value="100" selected>100 results</option>
+        <option value="200">200 results</option>
+        <option value="500">500 results</option>
+      </select>
+      <button id="btn-scan-go" class="primary">Go</button>
+      <button id="btn-scan-cancel">Cancel</button>
+    </div>
+
+    <input
+      type="text"
+      class="search-box"
+      id="search-input"
+      placeholder="Search URLs, titles, descriptions..."
+    />
+  </div>
+
+  <div class="history-list" id="history-list"></div>
+  <div class="engagement-list" id="engagement-list" style="display:none;"></div>
+
+  <div class="status-bar" id="status-bar">Ready</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
